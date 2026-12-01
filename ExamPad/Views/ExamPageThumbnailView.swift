@@ -9,6 +9,7 @@ import PencilKit
 struct ExamPageThumbnailView: View {
     let pageIndex: Int
     let isCurrentPage: Bool
+    var isPlaygroundMode: Bool = false
     var drawing: PKDrawing = PKDrawing()
     var drawingVersion: Int = 0
     var pageWidth: CGFloat = 800
@@ -39,7 +40,7 @@ struct ExamPageThumbnailView: View {
                 ZStack {
                     // Base Page Content scaled down to show the true full page
                     if pageIndex == 0 {
-                        QuestionnairePageView()
+                        QuestionnairePageView(isPlaygroundMode: isPlaygroundMode)
                             .frame(width: safeWidth, height: safeHeight)
                             .scaleEffect(thumbnailWidth / safeWidth)
                             .frame(width: thumbnailWidth, height: thumbnailHeight)

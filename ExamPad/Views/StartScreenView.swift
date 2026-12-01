@@ -15,19 +15,40 @@ struct StartScreenView: View {
                 .font(.system(size: 48, weight: .bold))
                 .foregroundColor(Color.examTitle)
             
-            Button(action: {
-                viewModel.navigateToQRScanner()
-            }) {
-                HStack {
-                    Image(systemName: "qrcode.viewfinder")
-                    Text("Scan Exam (QR Code)")
+            VStack(spacing: 16) {
+                Button(action: {
+                    viewModel.navigateToQRScanner()
+                }) {
+                    HStack {
+                        Image(systemName: "qrcode.viewfinder")
+                        Text("Scan Exam (QR Code)")
+                    }
+                    .font(.title2)
+                    .padding()
+                    .frame(width: 300)
+                    .background(Color.examButton)
+                    .foregroundColor(.white)
+                    .cornerRadius(12)
                 }
-                .font(.title2)
-                .padding()
-                .frame(width: 300)
-                .background(Color.examButton)
-                .foregroundColor(.white)
-                .cornerRadius(12)
+                
+                Button(action: {
+                    viewModel.startPlayground(assessmentManager: assessmentManager)
+                }) {
+                    HStack {
+                        Image(systemName: "pencil.and.ruler")
+                        Text("Playground Mode")
+                    }
+                    .font(.title2)
+                    .padding()
+                    .frame(width: 300)
+                    .background(Color(UIColor.secondarySystemBackground))
+                    .foregroundColor(Color.examTitle)
+                    .cornerRadius(12)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12)
+                            .stroke(Color.examTitle.opacity(0.35), lineWidth: 1.5)
+                    )
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)

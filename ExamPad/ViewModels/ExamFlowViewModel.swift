@@ -49,10 +49,14 @@ enum LassoMode: String, CaseIterable, Identifiable {
 
 @MainActor
 final class ExamFlowViewModel: ObservableObject {
+    private static let defaultExamTitle = "Test Exam 2026 X"
+    private static let playgroundExamTitle = "Playground Mode"
+    
     @Published var currentState: AppFlowState = .start
     
     // Exam State
-    @Published var examTitle: String = "Test Exam 2026 X"
+    @Published var examTitle: String = ExamFlowViewModel.defaultExamTitle
+    @Published var isPlaygroundMode: Bool = false
     @Published var gridPageCount: Int = 1
     @Published var showSubmitConfirmation: Bool = false
     @Published var submissionSuccess: Bool = false
@@ -130,6 +134,8 @@ final class ExamFlowViewModel: ObservableObject {
         submitResetWorkItem = nil
         submissionSuccess = false
         showSubmitConfirmation = false
+        isPlaygroundMode = false
+        examTitle = Self.defaultExamTitle
         if let assessmentManager = assessmentManager {
             configureAssessmentCallbacks(assessmentManager: assessmentManager)
             assessmentManager.beginExamSession()
@@ -137,10 +143,21 @@ final class ExamFlowViewModel: ObservableObject {
         currentState = .activeExam
     }
     
+    func startPlayground(assessmentManager: AssessmentManager? = nil) {
+        submitResetWorkItem?.cancel()
+        submitResetWorkItem = nil
+        submissionSuccess = false
+        showSubmitConfirmation = false
+        isPlaygroundMode = true
+        examTitle = Self.playgroundExamTitle
+        assessmentManager?.endExamSession()
+        currentState = .activeExam
+    }
+    
     func configureAssessmentCallbacks(assessmentManager: AssessmentManager) {
         assessmentManager.onGuidedAccessTurnedOffDuringExam = { [weak self, weak assessmentManager] in
             guard let self = self, let assessmentManager = assessmentManager else { return }
-            guard self.currentState == .activeExam, !self.submissionSuccess else { return }
+            guard !self.isPlaygroundMode, self.currentState == .activeExam, !self.submissionSuccess else { return }
             self.submitExam(assessmentManager: assessmentManager)
         }
     }
@@ -239,6 +256,8 @@ final class ExamFlowViewModel: ObservableObject {
     
     private func resetToStart(assessmentManager: AssessmentManager) {
         assessmentManager.endExamSession()
+        isPlaygroundMode = false
+        examTitle = Self.defaultExamTitle
         submissionSuccess = false
         showSubmitConfirmation = false
         gridPageCount = 1

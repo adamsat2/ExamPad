@@ -6,6 +6,8 @@
 import SwiftUI
 
 struct QuestionnairePageView: View {
+    var isPlaygroundMode: Bool = false
+    
     var body: some View {
         ZStack {
             Color.white
@@ -15,14 +17,20 @@ struct QuestionnairePageView: View {
                     .font(.system(size: 48))
                     .foregroundColor(.examTitle)
                 
-                Text("Exam Questionnaire")
+                Text(isPlaygroundMode ? "Exam Playground" : "Exam Questionnaire")
                     .font(.title2)
                     .fontWeight(.bold)
                     .foregroundColor(.black)
                 
-                Text("The supervisor's PDF will render on this page.")
-                    .font(.subheadline)
-                    .foregroundColor(.gray)
+                Text(
+                    isPlaygroundMode
+                    ? "This is a practice playground, not a real exam. Guided Access is not required, and you can test the drawing tools and pages freely."
+                    : "The supervisor's PDF will render on this page."
+                )
+                .font(.subheadline)
+                .foregroundColor(.gray)
+                .multilineTextAlignment(.center)
+                .padding(.horizontal, 40)
             }
         }
     }

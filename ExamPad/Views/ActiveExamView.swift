@@ -245,7 +245,7 @@ struct ActiveExamView: View {
                             VStack(spacing: pageSpacing) {
                                 // Page 0: Questionnaire Page with its dedicated canvas
                                 ZStack {
-                                    QuestionnairePageView()
+                                    QuestionnairePageView(isPlaygroundMode: viewModel.isPlaygroundMode)
                                     
                                     ExamCanvasView(
                                         drawing: Binding(
@@ -362,6 +362,7 @@ struct ActiveExamView: View {
                             ExamPageSidebarView(
                                 pageCount: totalPages,
                                 currentPageIndex: currentPageIndex,
+                                isPlaygroundMode: viewModel.isPlaygroundMode,
                                 getDrawing: { viewModel.drawing(for: $0) },
                                 drawingVersion: viewModel.drawingRevision,
                                 pageWidth: basePageWidth,
@@ -394,9 +395,11 @@ struct ActiveExamView: View {
         .statusBarHidden(true)
         .persistentSystemOverlays(.hidden)
         .onAppear {
-            viewModel.configureAssessmentCallbacks(assessmentManager: assessmentManager)
-            if !assessmentManager.isExamActive {
-                assessmentManager.beginExamSession()
+            if !viewModel.isPlaygroundMode {
+                viewModel.configureAssessmentCallbacks(assessmentManager: assessmentManager)
+                if !assessmentManager.isExamActive {
+                    assessmentManager.beginExamSession()
+                }
             }
         }
         .overlay(

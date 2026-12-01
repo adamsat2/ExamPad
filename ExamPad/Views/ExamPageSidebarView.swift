@@ -9,6 +9,7 @@ import PencilKit
 struct ExamPageSidebarView: View {
     let pageCount: Int
     let currentPageIndex: Int
+    var isPlaygroundMode: Bool = false
     var getDrawing: (Int) -> PKDrawing = { _ in PKDrawing() }
     var drawingVersion: Int = 0
     var pageWidth: CGFloat = 800
@@ -90,6 +91,7 @@ struct ExamPageSidebarView: View {
                         ExamPageThumbnailView(
                             pageIndex: index,
                             isCurrentPage: index == currentPageIndex,
+                            isPlaygroundMode: isPlaygroundMode,
                             drawing: getDrawing(index),
                             drawingVersion: drawingVersion,
                             pageWidth: pageWidth,
