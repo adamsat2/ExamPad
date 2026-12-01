@@ -224,6 +224,9 @@ struct ActiveExamView: View {
         .onChange(of: viewModel.canRedo) { _, newValue in
             playgroundTips.updateUndoRedo(canUndo: viewModel.canUndo, canRedo: newValue)
         }
+        .onChange(of: viewModel.drawingRevision) { _, _ in
+            playgroundTips.handleCanvasInteraction()
+        }
         .onChange(of: isPencilMenuPresented) { _, _ in
             syncToolSettingsMenuState()
         }

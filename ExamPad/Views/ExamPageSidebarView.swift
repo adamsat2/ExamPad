@@ -23,35 +23,35 @@ struct ExamPageSidebarView: View {
         VStack(spacing: 0) {
             // Action Buttons at the top of the column
             VStack(spacing: 8) {
-                // Submit Button (Red-tinted, matching Add Page shape & size)
+                // Submit Button (Solid red, matching Add Page style)
                 Button(action: {
                     onSubmit()
                 }) {
                     HStack(spacing: 6) {
-                        Image(systemName: "checkmark.circle")
                         Text("Submit Exam")
                             .font(.subheadline)
                             .fontWeight(.medium)
                             .lineLimit(1)
+                        Image(systemName: "checkmark.circle")
                     }
                     .frame(maxWidth: .infinity, minHeight: 36)
                     .padding(.horizontal, 10)
-                    .background(Color.red.opacity(0.15))
-                    .foregroundColor(.red)
+                    .background(Color.red)
+                    .foregroundColor(.white)
                     .cornerRadius(8)
                 }
                 
-                // Toggle Formula Page Button
+                // Formula Page Button
                 Button(action: {
                     onToggleFormulaPage()
                 }) {
                     HStack(spacing: 6) {
-                        Image(systemName: "function")
-                        Text("Toggle Formula Page")
+                        Text("Formula Page")
                             .font(.subheadline)
                             .fontWeight(.medium)
                             .lineLimit(1)
                             .minimumScaleFactor(0.85)
+                        Image(systemName: "function")
                     }
                     .frame(maxWidth: .infinity, minHeight: 36)
                     .padding(.horizontal, 10)
@@ -60,21 +60,21 @@ struct ExamPageSidebarView: View {
                     .cornerRadius(8)
                 }
                 
-                // Add Page Button (Green-tinted)
+                // Add Page Button (Matching 'Scan Exam' button colors)
                 Button(action: {
                     onAddPage()
                 }) {
                     HStack(spacing: 6) {
-                        Image(systemName: "plus")
                         Text("Add Page")
                             .font(.subheadline)
                             .fontWeight(.medium)
                             .lineLimit(1)
+                        Image(systemName: "plus")
                     }
                     .frame(maxWidth: .infinity, minHeight: 36)
                     .padding(.horizontal, 10)
-                    .background(Color.examButton.opacity(0.15))
-                    .foregroundColor(.examButton)
+                    .background(Color.examButton)
+                    .foregroundColor(.white)
                     .cornerRadius(8)
                 }
             }

@@ -189,7 +189,9 @@ final class PlaygroundTipController: ObservableObject {
     
     private var observerTasks: [Task<Void, Never>] = []
     private var evaluationTask: Task<Void, Never>?
+    private var lastDismissDate: Date = .distantPast
     
+    private let dismissalCooldown: TimeInterval = 0.5
     private let requiredBeforeSideMenu: Set<PlaygroundTipStep> = [.pen, .eraser, .lasso, .undo]
     
     func startSession(sessionID: String, canUndo: Bool, canRedo: Bool) {
@@ -208,6 +210,7 @@ final class PlaygroundTipController: ObservableObject {
         self.canRedo = canRedo
         isSettingsMenuOpen = false
         isBlockingOverlayOpen = false
+        lastDismissDate = .distantPast
         
         let pen = PlaygroundPenTip(sessionID: sessionID)
         let eraser = PlaygroundEraserTip(sessionID: sessionID)
@@ -258,6 +261,7 @@ final class PlaygroundTipController: ObservableObject {
         canRedo = false
         isSettingsMenuOpen = false
         isBlockingOverlayOpen = false
+        lastDismissDate = .distantPast
     }
     
     var activePenTip: PlaygroundPenTip? {
@@ -286,6 +290,7 @@ final class PlaygroundTipController: ObservableObject {
     
     func updateUndoRedo(canUndo: Bool, canRedo: Bool) {
         guard isActiveSession else { return }
+        let redoJustBecameAvailable = !self.canRedo && canRedo
         self.canUndo = canUndo
         self.canRedo = canRedo
         
@@ -296,6 +301,13 @@ final class PlaygroundTipController: ObservableObject {
         }
         if activeStep == .redo && !canRedo {
             invalidateStep(.redo, reason: .actionPerformed)
+            return
+        }
+        
+        // If Redo just became available for the first time while the Side Menu tip is open
+        // (or lingering after an outside tap), dismiss Side Menu so Redo can present cleanly.
+        if redoJustBecameAvailable && !completedSteps.contains(.redo) && activeStep == .sideMenu {
+            invalidateStep(.sideMenu, reason: .actionPerformed)
             return
         }
         
@@ -313,8 +325,26 @@ final class PlaygroundTipController: ObservableObject {
     
     func handleActionPerformed(_ step: PlaygroundTipStep) {
         guard isActiveSession else { return }
-        if activeStep == step {
+        if step == .undo {
+            // Clear an active Undo or Side Menu tip (including one hidden by an outside tap)
+            // so the Redo tip can present as soon as `canRedo` becomes true.
+            if let current = activeStep, current == .undo || current == .sideMenu {
+                invalidateStep(current, reason: .actionPerformed)
+            } else if activeStep == nil && !completedSteps.contains(.redo) {
+                scheduleEvaluation(delay: 0.25)
+            }
+        } else if activeStep == step {
             invalidateStep(step, reason: .actionPerformed)
+        }
+    }
+    
+    func handleCanvasInteraction() {
+        guard isActiveSession else { return }
+        // Drawing or erasing on the canvas visually dismisses any open popoverTip on iPadOS.
+        // If TipKit did not emit `.invalidated` on that outside touch, clear `activeStep`
+        // so subsequent tips (such as Undo, Redo, or Side Menu) are never blocked.
+        if let current = activeStep {
+            invalidateStep(current, reason: .tipClosed)
         }
     }
     
@@ -382,6 +412,7 @@ final class PlaygroundTipController: ObservableObject {
         completedSteps.insert(step)
         if activeStep == step {
             activeStep = nil
+            lastDismissDate = Date()
         }
         switch step {
         case .pen: penTip?.invalidate(reason: reason)
@@ -391,7 +422,7 @@ final class PlaygroundTipController: ObservableObject {
         case .redo: redoTip?.invalidate(reason: reason)
         case .sideMenu: sideMenuTip?.invalidate(reason: reason)
         }
-        scheduleEvaluation(delay: 0.35)
+        scheduleEvaluation(delay: dismissalCooldown)
     }
     
     private func handleTipInvalidated(_ step: PlaygroundTipStep) {
@@ -399,15 +430,20 @@ final class PlaygroundTipController: ObservableObject {
         completedSteps.insert(step)
         if activeStep == step {
             activeStep = nil
+            lastDismissDate = Date()
         }
-        scheduleEvaluation(delay: 0.35)
+        scheduleEvaluation(delay: dismissalCooldown)
     }
     
     private func scheduleEvaluation(delay: TimeInterval) {
         guard isActiveSession else { return }
+        let elapsedSinceDismiss = Date().timeIntervalSince(lastDismissDate)
+        let remainingCooldown = max(0, dismissalCooldown - elapsedSinceDismiss)
+        let effectiveDelay = max(delay, remainingCooldown)
+        
         evaluationTask?.cancel()
         evaluationTask = Task { @MainActor [weak self] in
-            let nanos = UInt64(delay * 1_000_000_000)
+            let nanos = UInt64(effectiveDelay * 1_000_000_000)
             try? await Task.sleep(nanoseconds: nanos)
             guard !Task.isCancelled, let self = self else { return }
             self.evaluateNextStep()
