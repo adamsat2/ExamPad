@@ -20,8 +20,8 @@ struct StartScreenView: View {
                     viewModel.navigateToQRScanner()
                 }) {
                     HStack {
+                        Text("Scan Exam")
                         Image(systemName: "qrcode.viewfinder")
-                        Text("Scan Exam (QR Code)")
                     }
                     .font(.title2)
                     .padding()
@@ -35,19 +35,15 @@ struct StartScreenView: View {
                     viewModel.startPlayground(assessmentManager: assessmentManager)
                 }) {
                     HStack {
-                        Image(systemName: "pencil.and.ruler")
                         Text("Playground Mode")
+                        Image(systemName: "pencil.and.ruler")
                     }
                     .font(.title2)
                     .padding()
                     .frame(width: 300)
-                    .background(Color(UIColor.secondarySystemBackground))
-                    .foregroundColor(Color.examTitle)
+                    .background(Color.examButton)
+                    .foregroundColor(.white)
                     .cornerRadius(12)
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12)
-                            .stroke(Color.examTitle.opacity(0.35), lineWidth: 1.5)
-                    )
                 }
             }
         }
