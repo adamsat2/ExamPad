@@ -4,6 +4,7 @@
 //
 
 import SwiftUI
+import Combine
 import PencilKit
 
 struct ActiveExamView: View {
@@ -26,13 +27,15 @@ struct ActiveExamView: View {
         VStack(spacing: 0) {
             // Persistent Top Menu (with larger Exam Details header + extra spacing above tools)
             VStack(spacing: 14) {
-                // Top Row: Exam Details
+                // Top Row: Exam Details + System Time & Battery
                 HStack(alignment: .center, spacing: 12) {
                     Text(viewModel.examTitle)
                         .font(.system(size: 21, weight: .bold))
                         .foregroundColor(.primary)
                     
                     Spacer()
+                    
+                    ExamSystemStatusView()
                 }
                 
                 // Bottom Row: Drawing Tools, Undo/Redo, and Side Menu Toggle
@@ -498,6 +501,163 @@ struct ActiveExamView: View {
                 }
             }
         )
+    }
+}
+
+private struct ExamSystemStatusView: View {
+    @State private var batteryLevel: Float = UIDevice.current.batteryLevel
+    @State private var batteryState: UIDevice.BatteryState = UIDevice.current.batteryState
+    @State private var isLowPowerModeEnabled: Bool = ProcessInfo.processInfo.isLowPowerModeEnabled
+    @State private var wasBatteryMonitoringEnabled: Bool = false
+    
+    private var batteryPercentage: Int? {
+        guard batteryLevel >= 0 else { return nil }
+        return Int((batteryLevel * 100).rounded())
+    }
+    
+    private var clampedFillFraction: CGFloat {
+        guard batteryLevel >= 0 else { return 0 }
+        return CGFloat(min(max(batteryLevel, 0), 1))
+    }
+    
+    private var isCharging: Bool {
+        batteryState == .charging
+    }
+    
+    private var isPluggedIn: Bool {
+        batteryState == .charging || batteryState == .full
+    }
+    
+    /// Matches iPadOS status bar battery color rules:
+    /// Green when charging/plugged in, Yellow in Low Power Mode, Red at <= 20%, otherwise primary.
+    private var batteryFillColor: Color {
+        if isPluggedIn {
+            return Color(UIColor.systemGreen)
+        }
+        if isLowPowerModeEnabled {
+            return Color(UIColor.systemYellow)
+        }
+        if let pct = batteryPercentage, pct <= 20 {
+            return Color(UIColor.systemRed)
+        }
+        return .primary
+    }
+    
+    var body: some View {
+        HStack(spacing: 12) {
+            TimelineView(.everyMinute) { context in
+                Text(context.date.formatted(date: .omitted, time: .shortened))
+                    .font(.system(size: 15, weight: .semibold))
+                    .monospacedDigit()
+                    .foregroundColor(.primary)
+            }
+            
+            HStack(spacing: 5) {
+                if let percentage = batteryPercentage {
+                    Text("\(percentage)%")
+                        .font(.system(size: 14, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundColor(.primary)
+                } else {
+                    Text("--%")
+                        .font(.system(size: 14, weight: .semibold))
+                        .monospacedDigit()
+                        .foregroundColor(.secondary)
+                }
+                
+                BatteryIconView(
+                    fillFraction: clampedFillFraction,
+                    fillColor: batteryFillColor
+                )
+                
+                if isCharging {
+                    Image(systemName: "bolt.fill")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(Color(UIColor.systemGreen))
+                }
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(batteryAccessibilityLabel)
+        }
+        .onAppear {
+            wasBatteryMonitoringEnabled = UIDevice.current.isBatteryMonitoringEnabled
+            UIDevice.current.isBatteryMonitoringEnabled = true
+            refreshBatteryInfo()
+        }
+        .onDisappear {
+            UIDevice.current.isBatteryMonitoringEnabled = wasBatteryMonitoringEnabled
+        }
+        .onReceive(
+            NotificationCenter.default.publisher(for: UIDevice.batteryLevelDidChangeNotification)
+                .receive(on: DispatchQueue.main)
+        ) { _ in
+            refreshBatteryInfo()
+        }
+        .onReceive(
+            NotificationCenter.default.publisher(for: UIDevice.batteryStateDidChangeNotification)
+                .receive(on: DispatchQueue.main)
+        ) { _ in
+            refreshBatteryInfo()
+        }
+        .onReceive(
+            NotificationCenter.default.publisher(for: .NSProcessInfoPowerStateDidChange)
+                .receive(on: DispatchQueue.main)
+        ) { _ in
+            isLowPowerModeEnabled = ProcessInfo.processInfo.isLowPowerModeEnabled
+        }
+    }
+    
+    private func refreshBatteryInfo() {
+        batteryLevel = UIDevice.current.batteryLevel
+        batteryState = UIDevice.current.batteryState
+        isLowPowerModeEnabled = ProcessInfo.processInfo.isLowPowerModeEnabled
+    }
+    
+    private var batteryAccessibilityLabel: String {
+        guard let pct = batteryPercentage else { return "Battery level unavailable" }
+        var parts = ["Battery \(pct) percent"]
+        if isCharging {
+            parts.append("charging")
+        } else if batteryState == .full {
+            parts.append("fully charged")
+        }
+        if isLowPowerModeEnabled {
+            parts.append("Low Power Mode")
+        }
+        return parts.joined(separator: ", ")
+    }
+}
+
+private struct BatteryIconView: View {
+    let fillFraction: CGFloat
+    let fillColor: Color
+    
+    private let bodyWidth: CGFloat = 25
+    private let bodyHeight: CGFloat = 12.5
+    private let cornerRadius: CGFloat = 3.2
+    private let inset: CGFloat = 1.8
+    
+    var body: some View {
+        HStack(spacing: 1.5) {
+            ZStack(alignment: .leading) {
+                RoundedRectangle(cornerRadius: cornerRadius)
+                    .stroke(Color.primary.opacity(0.45), lineWidth: 1.2)
+                
+                let maxFillWidth = max(bodyWidth - (inset * 2), 0)
+                let fillWidth = maxFillWidth * fillFraction
+                if fillWidth > 0 {
+                    RoundedRectangle(cornerRadius: 1.8)
+                        .fill(fillColor)
+                        .frame(width: max(fillWidth, 2), height: max(bodyHeight - (inset * 2), 0))
+                        .padding(.leading, inset)
+                }
+            }
+            .frame(width: bodyWidth, height: bodyHeight)
+            
+            RoundedRectangle(cornerRadius: 1)
+                .fill(Color.primary.opacity(0.45))
+                .frame(width: 2, height: 5)
+        }
     }
 }
 
