@@ -30,10 +30,6 @@ struct ExamPadApp: App {
                     }
                 }
             }
-            .frame(
-                minWidth: AssessmentManager.defaultMinimumWindowSize.width,
-                minHeight: AssessmentManager.defaultMinimumWindowSize.height
-            )
             .environmentObject(viewModel)
             .environmentObject(assessmentManager)
             .preferredColorScheme(.none) // Supports both Light & Dark dynamically

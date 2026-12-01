@@ -5,7 +5,6 @@
 
 import Foundation
 import Combine
-import AutomaticAssessmentConfiguration
 import UIKit
 import UserNotifications
 
@@ -14,12 +13,9 @@ final class AssessmentManager: NSObject, ObservableObject {
     @Published private(set) var isExamActive: Bool = false
     @Published private(set) var isGuidedAccessEnabled: Bool = UIAccessibility.isGuidedAccessEnabled
     
-    static let defaultMinimumWindowSize = CGSize(width: 600, height: 500)
-    
     /// Optional callback triggered when Guided Access is turned off during an active exam.
     var onGuidedAccessTurnedOffDuringExam: (() -> Void)?
     
-    private var assessmentSession: AEAssessmentSession?
     private var guidedAccessObserver: NSObjectProtocol?
     private var sceneDidActivateObserver: NSObjectProtocol?
     private var appDidBecomeActiveObserver: NSObjectProtocol?
@@ -90,12 +86,6 @@ final class AssessmentManager: NSObject, ObservableObject {
         isExamActive = false
         onGuidedAccessTurnedOffDuringExam = nil
         stopExamGuidedAccessMonitoring()
-        
-        if let session = assessmentSession, session.isActive {
-            session.end()
-        }
-        assessmentSession = nil
-        
         unblockNotifications()
     }
     
@@ -207,25 +197,6 @@ final class AssessmentManager: NSObject, ObservableObject {
     
     private func unblockNotifications() {
         UNUserNotificationCenter.current().delegate = self
-    }
-}
-
-// MARK: - AEAssessmentSessionDelegate
-extension AssessmentManager: AEAssessmentSessionDelegate {
-    nonisolated func assessmentSessionDidBegin(_ session: AEAssessmentSession) {
-        print("Successfully entered Assessment Mode.")
-    }
-    
-    nonisolated func assessmentSession(_ session: AEAssessmentSession, failedToBeginWithError error: Error) {
-        print("Failed to begin Assessment Mode: \(error.localizedDescription)")
-    }
-    
-    nonisolated func assessmentSessionDidEnd(_ session: AEAssessmentSession) {
-        print("Successfully exited Assessment Mode.")
-    }
-    
-    nonisolated func assessmentSession(_ session: AEAssessmentSession, wasInterruptedWithError error: Error) {
-        print("Assessment Mode was interrupted: \(error.localizedDescription)")
     }
 }
 
