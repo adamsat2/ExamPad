@@ -5,11 +5,18 @@
 
 import SwiftUI
 import SwiftData
+import TipKit
 
 @main
 struct ExamPadApp: App {
     @StateObject private var viewModel = ExamFlowViewModel()
     @StateObject private var assessmentManager = AssessmentManager()
+    
+    init() {
+        try? Tips.configure([
+            .displayFrequency(.immediate)
+        ])
+    }
     
     var body: some Scene {
         WindowGroup {

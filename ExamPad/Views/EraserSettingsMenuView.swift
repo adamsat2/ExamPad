@@ -29,7 +29,7 @@ struct EraserSettingsMenuView: View {
             
             Divider()
             
-            // Shared Width Slider Section
+            // Eraser Width Slider Section
             VStack(spacing: 8) {
                 HStack {
                     Text("Size")
@@ -42,8 +42,8 @@ struct EraserSettingsMenuView: View {
                             .stroke(Color.primary.opacity(0.6), lineWidth: 1.5)
                             .background(Circle().fill(Color.secondary.opacity(0.25)))
                             .frame(
-                                width: max(5, min(20, viewModel.selectedPenWidth * 1.6)),
-                                height: max(5, min(20, viewModel.selectedPenWidth * 1.6))
+                                width: max(5, min(20, viewModel.selectedEraserWidth * 1.6)),
+                                height: max(5, min(20, viewModel.selectedEraserWidth * 1.6))
                             )
                     }
                     .frame(width: 22, height: 22)
@@ -56,8 +56,8 @@ struct EraserSettingsMenuView: View {
                     
                     Slider(
                         value: Binding(
-                            get: { viewModel.selectedPenWidth },
-                            set: { viewModel.updateStrokeWidth($0) }
+                            get: { viewModel.selectedEraserWidth },
+                            set: { viewModel.updateEraserWidth($0) }
                         ),
                         in: 1.0...12.0,
                         step: 0.25

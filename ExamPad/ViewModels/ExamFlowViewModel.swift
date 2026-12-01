@@ -57,6 +57,7 @@ final class ExamFlowViewModel: ObservableObject {
     // Exam State
     @Published var examTitle: String = ExamFlowViewModel.defaultExamTitle
     @Published var isPlaygroundMode: Bool = false
+    @Published var playgroundSessionID: String = UUID().uuidString
     @Published var gridPageCount: Int = 1
     @Published var showSubmitConfirmation: Bool = false
     @Published var submissionSuccess: Bool = false
@@ -66,6 +67,7 @@ final class ExamFlowViewModel: ObservableObject {
     // PencilKit Tool State
     @Published var selectedPenColor: UIColor = .black
     @Published var selectedPenWidth: CGFloat = 2.5
+    @Published var selectedEraserWidth: CGFloat = 2.5
     @Published var selectedEraserMode: EraserMode = .exact
     @Published var selectedLassoMode: LassoMode = .free
     @Published var currentTool: PKTool = PKInkingTool(.pen, color: .black, width: 2.5)
@@ -77,9 +79,9 @@ final class ExamFlowViewModel: ObservableObject {
     
     private var submitResetWorkItem: DispatchWorkItem?
     
-    /// Maps the shared stroke width slider (`1.0...12.0`) to a balanced eraser width (`16.4...64.0`).
+    /// Maps the eraser size slider (`1.0...12.0`) to a balanced eraser width (`16.4...64.0`).
     var effectiveEraserWidth: CGFloat {
-        let clamped = min(max(selectedPenWidth, 1.0), 12.0)
+        let clamped = min(max(selectedEraserWidth, 1.0), 12.0)
         let normalized = (clamped - 1.0) / 11.0
         return 16.4 + normalized * 47.6
     }
@@ -149,6 +151,7 @@ final class ExamFlowViewModel: ObservableObject {
         submissionSuccess = false
         showSubmitConfirmation = false
         isPlaygroundMode = true
+        playgroundSessionID = UUID().uuidString
         examTitle = Self.playgroundExamTitle
         assessmentManager?.endExamSession()
         currentState = .activeExam
@@ -186,11 +189,16 @@ final class ExamFlowViewModel: ObservableObject {
         updateUndoRedoState()
     }
     
-    func updateStrokeWidth(_ width: CGFloat) {
+    func updatePenWidth(_ width: CGFloat) {
         selectedPenWidth = width
         if isPenActive {
             currentTool = PKInkingTool(.pen, color: selectedPenColor, width: selectedPenWidth)
-        } else if isEraserActive {
+        }
+    }
+    
+    func updateEraserWidth(_ width: CGFloat) {
+        selectedEraserWidth = width
+        if isEraserActive {
             currentTool = PKEraserTool(selectedEraserMode.pkEraserType, width: effectiveEraserWidth)
         }
     }
@@ -210,7 +218,7 @@ final class ExamFlowViewModel: ObservableObject {
             selectedEraserMode = mode
         }
         if let width = width {
-            selectedPenWidth = width
+            selectedEraserWidth = width
         }
         currentTool = PKEraserTool(selectedEraserMode.pkEraserType, width: effectiveEraserWidth)
     }
@@ -267,6 +275,7 @@ final class ExamFlowViewModel: ObservableObject {
         drawingRevision = 0
         selectedPenColor = .black
         selectedPenWidth = 2.5
+        selectedEraserWidth = 2.5
         selectedEraserMode = .exact
         selectedLassoMode = .free
         currentTool = PKInkingTool(.pen, color: .black, width: 2.5)

@@ -71,7 +71,7 @@ struct PencilSettingsMenuView: View {
                     Slider(
                         value: Binding(
                             get: { viewModel.selectedPenWidth },
-                            set: { viewModel.updateStrokeWidth($0) }
+                            set: { viewModel.updatePenWidth($0) }
                         ),
                         in: 1.0...12.0,
                         step: 0.25
